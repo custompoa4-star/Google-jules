@@ -71,9 +71,176 @@ const TextRollLink: React.FC<{
   );
 };
 
+interface FallingItem {
+  id: number;
+  x: number; // percentage across screen width
+  y: number; // top offset in pixels (inside the game box container)
+  speed: number;
+  size: number;
+  rotation: number;
+  rotationSpeed: number;
+  type: 'Nice Appalam' | 'Onion Vadagam' | 'Wheel Appalam';
+}
+
+interface ScorePop {
+  id: number;
+  x: number;
+  y: number;
+  text: string;
+}
+
 export default function App() {
   const prefersReducedMotion = useReducedMotion();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Game states
+  const [gameScore, setGameScore] = useState(0);
+  const [highScore, setHighScore] = useState(0);
+  const [isGamePlaying, setIsGamePlaying] = useState(false);
+  const [gameTimeLeft, setGameTimeLeft] = useState(30);
+  const [fallingItems, setFallingItems] = useState<FallingItem[]>([]);
+  const [scorePops, setScorePops] = useState<ScorePop[]>([]);
+
+  // Load high score from localStorage on mount
+  useEffect(() => {
+    const savedHighScore = localStorage.getItem('housewives_foods_game_highscore');
+    if (savedHighScore) {
+      setHighScore(parseInt(savedHighScore, 10));
+    }
+  }, []);
+
+  // Start the mini game
+  const startMiniGame = () => {
+    setGameScore(0);
+    setGameTimeLeft(30);
+    setFallingItems([]);
+    setScorePops([]);
+    setIsGamePlaying(true);
+  };
+
+  // Stop/End the mini game
+  const endMiniGame = React.useCallback(() => {
+    setIsGamePlaying(false);
+    setFallingItems([]);
+    setGameScore(prev => {
+      if (prev > highScore) {
+        setHighScore(prev);
+        localStorage.setItem('housewives_foods_game_highscore', prev.toString());
+      }
+      return prev;
+    });
+  }, [highScore]);
+
+  // Game tick handling falling elements
+  useEffect(() => {
+    if (!isGamePlaying) return;
+
+    let animFrameId: number;
+    let lastTime = performance.now();
+    let spawnTimer = 0;
+
+    const gameTick = (now: number) => {
+      const delta = (now - lastTime) / 1000; // seconds
+      lastTime = now;
+
+      // Update falling positions
+      setFallingItems(prev => {
+        return prev
+          .map(item => ({
+            ...item,
+            y: item.y + item.speed * delta * 60, // normalizes standard 60fps speed
+            rotation: item.rotation + item.rotationSpeed * delta * 60
+          }))
+          // Keep items that haven't reached the bottom of the 450px container
+          .filter(item => item.y < 460);
+      });
+
+      // Spawn item check every ~1.2s or random intervals
+      spawnTimer += delta;
+      if (spawnTimer >= 0.8) {
+        spawnTimer = 0;
+        const itemTypes: ('Nice Appalam' | 'Onion Vadagam' | 'Wheel Appalam')[] = [
+          'Nice Appalam',
+          'Onion Vadagam',
+          'Wheel Appalam'
+        ];
+        const chosenType = itemTypes[Math.floor(Math.random() * itemTypes.length)];
+
+        const newItem: FallingItem = {
+          id: Date.now() + Math.random(),
+          x: Math.random() * 85 + 5, // Keep within margins (5% to 90%)
+          y: -40,
+          speed: Math.random() * 2 + 1.8, // Fall speed pixels per tick frame
+          size: Math.random() * 20 + 40, // 40px to 60px size
+          rotation: Math.random() * 360,
+          rotationSpeed: (Math.random() - 0.5) * 4,
+          type: chosenType
+        };
+
+        setFallingItems(prev => [...prev, newItem]);
+      }
+
+      animFrameId = requestAnimationFrame(gameTick);
+    };
+
+    animFrameId = requestAnimationFrame(gameTick);
+
+    return () => {
+      cancelAnimationFrame(animFrameId);
+    };
+  }, [isGamePlaying]);
+
+  // Handle game timer countdown
+  useEffect(() => {
+    if (!isGamePlaying) return;
+
+    const timer = setInterval(() => {
+      setGameTimeLeft(prev => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          endMiniGame();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [isGamePlaying, highScore, endMiniGame]);
+
+  // Click/tap handler on active falling items
+  const catchItem = (id: number, e: React.MouseEvent | React.TouchEvent, itemX: number, itemY: number, itemType: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    // Prevent catching if game already finished or inactive
+    if (!isGamePlaying) return;
+
+    // Calculate score points depending on product type
+    let points = 10;
+    let visualText = '+10';
+    if (itemType === 'Onion Vadagam') {
+      points = 15;
+      visualText = 'Onion Spice! +15';
+    } else if (itemType === 'Wheel Appalam') {
+      points = 20;
+      visualText = 'Puffed Wheel! +20';
+    }
+
+    setGameScore(prev => prev + points);
+
+    // Add immediate score popping feedback
+    const popId = Date.now() + Math.random();
+    setScorePops(prev => [...prev, { id: popId, x: itemX, y: itemY, text: visualText }]);
+
+    // Remove score pop after 800ms
+    setTimeout(() => {
+      setScorePops(prev => prev.filter(pop => pop.id !== popId));
+    }, 800);
+
+    // Remove caught item
+    setFallingItems(prev => prev.filter(item => item.id !== id));
+  };
 
   // Form submission state
   const [formData, setFormData] = useState({
@@ -311,6 +478,7 @@ export default function App() {
             <TextRollLink href="#home" label="Home" onClick={(e) => handleScrollTo(e, 'home')} />
             <TextRollLink href="#products" label="Products" onClick={(e) => handleScrollTo(e, 'products')} />
             <TextRollLink href="#story" label="Story" onClick={(e) => handleScrollTo(e, 'story')} />
+            <TextRollLink href="#game" label="Game" onClick={(e) => handleScrollTo(e, 'game')} />
             <TextRollLink href="#order" label="Order" onClick={(e) => handleScrollTo(e, 'order')} />
           </div>
 
@@ -368,6 +536,13 @@ export default function App() {
               className="text-lg font-bold text-charcoal border-b border-cream-dark pb-2"
             >
               Our Story
+            </a>
+            <a
+              href="#game"
+              onClick={(e) => handleScrollTo(e, 'game')}
+              className="text-lg font-bold text-charcoal border-b border-cream-dark pb-2"
+            >
+              Mini Game
             </a>
             <a
               href="#order"
@@ -764,6 +939,134 @@ export default function App() {
         </div>
       </section>
 
+
+      {/* --- INTERACTIVE MINI GAME --- */}
+      <section id="game" className="py-24 bg-[#FFFDFC] border-y border-charcoal/5 scroll-mt-20">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <span className="text-primary font-bold text-xs tracking-widest uppercase bg-primary/10 px-4 py-1.5 rounded-full">
+              Optional Mini Game
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-serif font-black text-charcoal mt-4 mb-4">
+              Catch the Appalam!
+            </h2>
+            <p className="text-sm text-charcoal/70 font-light">
+              Tap or click the falling delicacies under 30 seconds to score points! Complete the fun challenge before placing your delicious order.
+            </p>
+          </div>
+
+          <div className="bg-cream rounded-3xl border border-charcoal/10 shadow-xl overflow-hidden relative p-4 sm:p-6 flex flex-col items-center">
+            {/* Game Dashboard Header */}
+            <div className="w-full flex flex-col sm:flex-row justify-between items-center gap-4 border-b border-charcoal/10 pb-4 mb-4">
+              <div className="flex gap-6">
+                <div className="text-center sm:text-left">
+                  <span className="text-xs uppercase tracking-wider text-charcoal/50 block font-bold">Score</span>
+                  <span className="text-2xl font-serif font-black text-primary">{gameScore}</span>
+                </div>
+                <div className="text-center sm:text-left">
+                  <span className="text-xs uppercase tracking-wider text-charcoal/50 block font-bold">High Score</span>
+                  <span className="text-2xl font-serif font-black text-charcoal">{highScore}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <div className="bg-charcoal text-cream font-mono font-bold px-4 py-2 rounded-xl text-sm flex items-center gap-2">
+                  <span>⏱️ Time Left:</span>
+                  <span className="text-primary font-black text-base">{gameTimeLeft}s</span>
+                </div>
+
+                {!isGamePlaying ? (
+                  <button
+                    onClick={startMiniGame}
+                    className="px-6 py-2 rounded-xl bg-primary text-white font-bold text-sm hover:bg-primary-dark transition-all duration-200 active:scale-95 shadow cursor-pointer"
+                  >
+                    Start Challenge 🎮
+                  </button>
+                ) : (
+                  <button
+                    onClick={endMiniGame}
+                    className="px-6 py-2 rounded-xl bg-charcoal text-cream font-bold text-sm hover:bg-red-600 transition-all duration-200 active:scale-95 cursor-pointer"
+                  >
+                    Stop Game 🛑
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Main Interactive Falling Game Canvas Area */}
+            <div className="w-full h-[450px] bg-white rounded-2xl relative overflow-hidden border border-charcoal/5 shadow-inner select-none flex items-center justify-center">
+              {!isGamePlaying && (
+                <div className="text-center max-w-sm px-6 space-y-4 z-10 bg-white/90 backdrop-blur-md p-6 rounded-2xl border border-charcoal/10 shadow-lg">
+                  <div className="text-5xl">🍳</div>
+                  <h3 className="font-serif font-black text-xl text-charcoal">Are your reflexes ready?</h3>
+                  <p className="text-xs text-charcoal/60 leading-relaxed">
+                    Tap the falling sun-dried treats to grab high scores! Nice Appalam (+10 pts), Onion Vadagam (+15 pts), and Wheel Appalam (+20 pts).
+                  </p>
+                  <button
+                    onClick={startMiniGame}
+                    className="w-full py-3 rounded-xl bg-primary text-white font-bold text-sm tracking-wider uppercase hover:bg-primary-dark active:scale-95 transition-all cursor-pointer"
+                  >
+                    Play Game Now
+                  </button>
+                </div>
+              )}
+
+              {/* Falling Game items */}
+              {isGamePlaying && fallingItems.map(item => {
+                return (
+                  <div
+                    key={item.id}
+                    className="absolute cursor-pointer select-none active:scale-90 transition-transform touch-none"
+                    style={{
+                      left: `${item.x}%`,
+                      top: `${item.y}px`,
+                      width: `${item.size}px`,
+                      height: `${item.size}px`,
+                      transform: `rotate(${item.rotation}deg)`,
+                      zIndex: 20
+                    }}
+                    onMouseDown={(e) => catchItem(item.id, e, item.x, item.y, item.type)}
+                    onTouchStart={(e) => catchItem(item.id, e, item.x, item.y, item.type)}
+                  >
+                    {item.type === 'Nice Appalam' && (
+                      <div className="w-full h-full relative">
+                        <NiceAppalamVisual size={item.size} interactive={false} />
+                      </div>
+                    )}
+                    {item.type === 'Onion Vadagam' && (
+                      <div className="w-full h-full relative">
+                        <OnionVadagamVisual size={item.size} interactive={false} />
+                      </div>
+                    )}
+                    {item.type === 'Wheel Appalam' && (
+                      <div className="w-full h-full relative">
+                        <WheelAppalamVisual size={item.size} interactive={false} />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Score Pop indicators */}
+              {scorePops.map(pop => (
+                <div
+                  key={pop.id}
+                  className="absolute text-xs sm:text-sm font-black text-primary font-serif select-none pointer-events-none animate-bounce"
+                  style={{
+                    left: `${pop.x}%`,
+                    top: `${pop.y}px`,
+                    transform: 'translate(-50%, -50%)',
+                    zIndex: 30,
+                    textShadow: '0 2px 4px rgba(224, 90, 54, 0.25)'
+                  }}
+                >
+                  {pop.text}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* --- ORDER SECTION (PREMIUM ORDER FORM WITH ADVANCED SECURITY HARDENING) --- */}
       <section id="order" className="py-24 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto scroll-mt-20">
