@@ -233,23 +233,26 @@ export default function App() {
       // Write to localStorage immediately to secure rate limit even before server responds
       localStorage.setItem('last_order_submitted_timestamp', Date.now().toString());
 
-      // Securely POST to script.google.com Apps Script Web App
-      // Using URLSearchParams for standard, reliable x-www-form-urlencoded delivery to Apps Script
-      const params = new URLSearchParams();
-      params.append('name', sanitizedName);
-      params.append('mobile', sanitizedMobile);
-      params.append('city', sanitizedCity);
-      params.append('product', formData.product);
+      // Securely POST JSON string payload to script.google.com Apps Script Web App
+      const payload = {
+        name: sanitizedName,
+        mobile: sanitizedMobile,
+        city: sanitizedCity,
+        product: formData.product
+      };
 
       const endpoint = 'https://script.google.com/macros/s/AKfycbxR3QSFV3gxpea5Llzkjx-CZpaKruYg2TgfsUaXY39jKSqJxDY-pdlTtXEdnGrXhfic/exec';
 
+      // We use Content-Type text/plain so the browser issues a simple request, bypassing
+      // the CORS OPTIONS preflight request that Google Apps Script Web Apps often reject.
+      // The Google Apps Script is programmed to read the raw body e.postData.contents and parse it.
       await fetch(endpoint, {
         method: 'POST',
-        mode: 'no-cors', // Apps Script web app redirect policy often triggers CORS blockers; no-cors allows successful posting
+        mode: 'no-cors',
         headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
+          'Content-Type': 'text/plain',
         },
-        body: params.toString(),
+        body: JSON.stringify(payload),
       });
 
       // Show requested success message only
