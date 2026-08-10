@@ -28,22 +28,27 @@ import {
   OnionVadagamVisual,
   WheelAppalamVisual
 } from './components/ProductVisuals';
+import { CharacterAssembly } from './components/CharacterAssembly';
+import { CatchTheAppalamGame } from './components/CatchTheAppalamGame';
 
 // Character-by-character text-roll navigation link
 const TextRollLink: React.FC<{
   href: string;
   label: string;
+  isActive: boolean;
+  onHoverStart: () => void;
   onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void
-}> = ({ href, label, onClick }) => {
+}> = ({ href, label, isActive, onHoverStart, onClick }) => {
   return (
     <a
       href={href}
       onClick={onClick}
-      className="relative block overflow-hidden group text-charcoal font-semibold text-sm tracking-wider uppercase px-4 py-2"
+      onMouseEnter={onHoverStart}
+      className="relative block overflow-hidden group text-charcoal font-semibold text-xs sm:text-sm tracking-wider uppercase px-4 py-2.5 z-10 transition-colors duration-300"
     >
       <div className="flex overflow-hidden relative">
         {/* Normal state */}
-        <span className="flex transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:-translate-y-full">
+        <span className={`flex transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:-translate-y-full ${isActive ? 'text-primary font-bold' : ''}`}>
           {label.split('').map((char, index) => (
             <span
               key={index}
@@ -74,6 +79,8 @@ const TextRollLink: React.FC<{
 export default function App() {
   const prefersReducedMotion = useReducedMotion();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'home' | 'products' | 'story' | 'game' | 'order'>('home');
+  const [hoveredTab, setHoveredTab] = useState<'home' | 'products' | 'story' | 'game' | 'order' | null>(null);
 
   // Form submission state
   const [formData, setFormData] = useState({
@@ -307,11 +314,74 @@ export default function App() {
           </a>
 
           {/* Desktop Nav Items */}
-          <div className="hidden md:flex items-center gap-1">
-            <TextRollLink href="#home" label="Home" onClick={(e) => handleScrollTo(e, 'home')} />
-            <TextRollLink href="#products" label="Products" onClick={(e) => handleScrollTo(e, 'products')} />
-            <TextRollLink href="#story" label="Story" onClick={(e) => handleScrollTo(e, 'story')} />
-            <TextRollLink href="#order" label="Order" onClick={(e) => handleScrollTo(e, 'order')} />
+          <div
+            className="hidden md:flex items-center gap-1 relative"
+            onMouseLeave={() => setHoveredTab(null)}
+          >
+            <AnimatePresence>
+              {hoveredTab && (
+                <motion.div
+                  layoutId="nav-pill"
+                  className="absolute inset-0 bg-primary/10 rounded-full z-0"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ type: 'spring', stiffness: 350, damping: 30 }}
+                  style={{
+                    top: 4,
+                    bottom: 4,
+                    left: 0,
+                    right: 0,
+                    width: hoveredTab === 'home' ? '80px' : hoveredTab === 'products' ? '120px' : hoveredTab === 'story' ? '88px' : hoveredTab === 'game' ? '86px' : '88px',
+                    transform: hoveredTab === 'home'
+                      ? 'translateX(4px)'
+                      : hoveredTab === 'products'
+                        ? 'translateX(84px)'
+                        : hoveredTab === 'story'
+                          ? 'translateX(204px)'
+                          : hoveredTab === 'game'
+                            ? 'translateX(292px)'
+                            : 'translateX(378px)',
+                  }}
+                />
+              )}
+            </AnimatePresence>
+
+            <TextRollLink
+              href="#home"
+              label="Home"
+              isActive={activeTab === 'home'}
+              onHoverStart={() => setHoveredTab('home')}
+              onClick={(e) => { setActiveTab('home'); handleScrollTo(e, 'home'); }}
+            />
+            <TextRollLink
+              href="#products"
+              label="Products"
+              isActive={activeTab === 'products'}
+              onHoverStart={() => setHoveredTab('products')}
+              onClick={(e) => { setActiveTab('products'); handleScrollTo(e, 'products'); }}
+            />
+            <TextRollLink
+              href="#story"
+              label="Story"
+              isActive={activeTab === 'story'}
+              onHoverStart={() => setHoveredTab('story')}
+              onClick={(e) => { setActiveTab('story'); handleScrollTo(e, 'story'); }}
+            />
+            <TextRollLink
+              href="#game"
+              label="Game"
+              isActive={activeTab === 'game'}
+              onHoverStart={() => setHoveredTab('game')}
+              onClick={(e) => { setActiveTab('game'); handleScrollTo(e, 'game'); }}
+            />
+            <TextRollLink
+              href="#order"
+              label="Order"
+              isActive={activeTab === 'order'}
+              onHoverStart={() => setHoveredTab('order')}
+              onClick={(e) => { setActiveTab('order'); handleScrollTo(e, 'order'); }}
+            />
           </div>
 
           {/* CTA & Mobile trigger */}
@@ -370,8 +440,15 @@ export default function App() {
               Our Story
             </a>
             <a
+              href="#game"
+              onClick={(e) => { setActiveTab('game'); handleScrollTo(e, 'game'); }}
+              className="text-lg font-bold text-charcoal border-b border-cream-dark pb-2"
+            >
+              Catch Appalam Game
+            </a>
+            <a
               href="#order"
-              onClick={(e) => handleScrollTo(e, 'order')}
+              onClick={(e) => { setActiveTab('order'); handleScrollTo(e, 'order'); }}
               className="text-lg font-bold text-charcoal pb-2"
             >
               Order Form
@@ -412,16 +489,11 @@ export default function App() {
             Traditional Homemade Quality
           </motion.div>
 
-          <motion.h1
-            initial={prefersReducedMotion ? {} : { opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.1 }}
-            className="text-5xl sm:text-6xl lg:text-7.5xl font-serif font-black leading-[1.08] text-charcoal tracking-tight mb-8"
-          >
-            Crispy. <br className="hidden sm:inline" />
-            <span className="text-primary italic font-medium">Honest.</span> <br />
-            Homemade.
-          </motion.h1>
+          <h1 className="text-5xl sm:text-6xl lg:text-7.5xl font-serif font-black leading-[1.08] text-charcoal tracking-tight mb-8">
+            <CharacterAssembly text="Crispy." /> <br className="hidden sm:inline" />
+            <span className="text-primary italic font-medium"><CharacterAssembly text="Honest." delay={0.4} /></span> <br />
+            <CharacterAssembly text="Homemade." delay={0.8} />
+          </h1>
 
           <motion.p
             initial={prefersReducedMotion ? {} : { opacity: 0, y: 30 }}
@@ -528,9 +600,38 @@ export default function App() {
       </section>
 
 
-      {/* --- KINETIC SCROLLING TEXT --- */}
-      <div className="w-full bg-[#1C1A19] py-8 overflow-hidden relative border-y border-primary/20">
-        <div className="flex whitespace-nowrap gap-12 select-none">
+      {/* --- MINI-GAME SECTION --- */}
+      <section id="game" className="py-24 px-4 sm:px-6 lg:px-8 bg-cream/30 border-y border-charcoal/5 scroll-mt-20">
+        <div className="text-center max-w-2xl mx-auto mb-16">
+          <span className="text-gold font-bold text-xs tracking-widest uppercase bg-gold/10 px-4 py-1.5 rounded-full">
+            Crisp Entertainment
+          </span>
+          <h2 className="text-4xl font-serif font-black text-charcoal mt-4 mb-4">
+            Fry 'Em All!
+          </h2>
+          <p className="text-sm text-charcoal/60 font-light leading-relaxed">
+            Take a quick break and play our lighthearted mini-game. Test your reflexes and see if you can top the high-score boards!
+          </p>
+        </div>
+
+        <CatchTheAppalamGame />
+      </section>
+
+
+      {/* --- KINETIC SCROLLING TEXT WITH 3D PERSPECTIVE TILT --- */}
+      <div
+        className="w-full bg-[#1C1A19] py-10 overflow-hidden relative border-y border-primary/20 z-10"
+        style={{
+          perspective: '1000px',
+        }}
+      >
+        <div
+          className="flex whitespace-nowrap gap-12 select-none"
+          style={{
+            transform: 'rotateX(15deg) rotateY(-5deg) rotateZ(-2deg)',
+            transformStyle: 'preserve-3d',
+          }}
+        >
           <div className="flex animate-[marquee_20s_linear_infinite] shrink-0 gap-12 text-cream font-serif text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-wider">
             <span>• Housewives Foods</span>
             <span className="text-primary italic font-light">Nice Appalam</span>
@@ -727,19 +828,29 @@ export default function App() {
             <div className="relative">
               {/* Stacked polaroid-like cards */}
               <div className="space-y-6 sm:space-y-8">
-                {/* Process Card 1 */}
+                {/* Process Card 1 - Interactive Media Play Reveal */}
                 <motion.div
                   initial={prefersReducedMotion ? {} : { opacity: 0, x: 50 }}
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true, margin: '-100px' }}
-                  className="bg-white p-5 rounded-2xl shadow-lg border border-charcoal/5 transform hover:rotate-1 transition-transform duration-300"
+                  className="bg-white p-5 rounded-2xl shadow-lg border border-charcoal/5 transform hover:rotate-1 transition-transform duration-300 group cursor-pointer relative overflow-hidden"
                 >
-                  <div className="h-48 rounded-xl bg-cream flex items-center justify-center font-serif italic text-charcoal/40 text-sm p-6 border-2 border-dashed border-charcoal/10 text-center">
-                    "Each Vadagam is patiently sun-dried over several days to seal the pure, robust flavor of premium onions and native spices."
+                  <div className="h-48 rounded-xl bg-cream flex flex-col items-center justify-center font-serif text-charcoal text-sm p-6 border-2 border-dashed border-charcoal/10 text-center relative overflow-hidden">
+                    <div className="absolute inset-0 bg-primary/5 group-hover:bg-primary/10 transition-colors duration-300 flex flex-col items-center justify-center">
+                      <motion.div
+                        whileHover={{ scale: 1.1 }}
+                        className="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center shadow-lg mb-2"
+                      >
+                        ▶
+                      </motion.div>
+                      <span className="font-sans text-xs tracking-wider uppercase font-bold text-charcoal/60">
+                        Watch Behind The Scenes
+                      </span>
+                    </div>
                   </div>
                   <div className="flex justify-between items-center mt-4">
-                    <span className="font-serif font-bold text-charcoal text-base">☀️ Patient Sun-Drying</span>
-                    <span className="text-[10px] bg-gold/15 text-gold font-bold px-2 py-0.5 rounded-full uppercase">Step 01</span>
+                    <span className="font-serif font-bold text-charcoal text-base">☀️ Traditional Sourcing Video</span>
+                    <span className="text-[10px] bg-gold/15 text-gold font-bold px-2 py-0.5 rounded-full uppercase">Watch</span>
                   </div>
                 </motion.div>
 
