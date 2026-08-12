@@ -28,6 +28,7 @@ import {
   OnionVadagamVisual,
   WheelAppalamVisual
 } from './components/ProductVisuals';
+import { CatchAppalamGame } from './components/CatchAppalamGame';
 
 // Character-by-character text-roll navigation link
 const TextRollLink: React.FC<{
@@ -762,6 +763,11 @@ export default function App() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* --- MINI GAME SECTION --- */}
+      <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
+        <CatchAppalamGame />
       </section>
 
 
