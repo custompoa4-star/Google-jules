@@ -28,6 +28,7 @@ import {
   OnionVadagamVisual,
   WheelAppalamVisual
 } from './components/ProductVisuals';
+import { AppalamGame } from './components/AppalamGame';
 
 // Character-by-character text-roll navigation link
 const TextRollLink: React.FC<{
@@ -762,6 +763,23 @@ export default function App() {
             </div>
           </div>
         </div>
+      </section>
+
+
+      {/* --- MINI GAME SECTION --- */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-cream/30 border-y border-charcoal/5">
+        <div className="max-w-4xl mx-auto text-center mb-12">
+          <span className="text-primary font-bold text-xs tracking-widest uppercase bg-primary/10 px-4 py-1.5 rounded-full">
+            Play & Enjoy
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-serif font-black text-charcoal mt-4 mb-4">
+            Catch the Appalam
+          </h2>
+          <p className="text-sm sm:text-base text-charcoal/70 max-w-lg mx-auto font-light leading-relaxed">
+            Take a quick break and experience our fun, lightweight interactive game! Catch the sun-dried delicacies as they drift down from our traditional terrace.
+          </p>
+        </div>
+        <AppalamGame />
       </section>
 
 
