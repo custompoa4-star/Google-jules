@@ -28,6 +28,7 @@ import {
   OnionVadagamVisual,
   WheelAppalamVisual
 } from './components/ProductVisuals';
+import { AppalamGame } from './components/AppalamGame';
 
 // Character-by-character text-roll navigation link
 const TextRollLink: React.FC<{
@@ -311,6 +312,7 @@ export default function App() {
             <TextRollLink href="#home" label="Home" onClick={(e) => handleScrollTo(e, 'home')} />
             <TextRollLink href="#products" label="Products" onClick={(e) => handleScrollTo(e, 'products')} />
             <TextRollLink href="#story" label="Story" onClick={(e) => handleScrollTo(e, 'story')} />
+            <TextRollLink href="#game" label="Game" onClick={(e) => handleScrollTo(e, 'game')} />
             <TextRollLink href="#order" label="Order" onClick={(e) => handleScrollTo(e, 'order')} />
           </div>
 
@@ -368,6 +370,13 @@ export default function App() {
               className="text-lg font-bold text-charcoal border-b border-cream-dark pb-2"
             >
               Our Story
+            </a>
+            <a
+              href="#game"
+              onClick={(e) => handleScrollTo(e, 'game')}
+              className="text-lg font-bold text-charcoal border-b border-cream-dark pb-2"
+            >
+              Mini Game
             </a>
             <a
               href="#order"
@@ -763,6 +772,10 @@ export default function App() {
           </div>
         </div>
       </section>
+
+
+      {/* --- INTERACTIVE MINI GAME SECTION --- */}
+      <AppalamGame />
 
 
       {/* --- ORDER SECTION (PREMIUM ORDER FORM WITH ADVANCED SECURITY HARDENING) --- */}
