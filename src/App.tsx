@@ -28,6 +28,7 @@ import {
   OnionVadagamVisual,
   WheelAppalamVisual
 } from './components/ProductVisuals';
+import { AppalamGame } from './components/AppalamGame';
 
 // Character-by-character text-roll navigation link
 const TextRollLink: React.FC<{
@@ -245,7 +246,6 @@ export default function App() {
 
       // We use Content-Type text/plain so the browser issues a simple request, bypassing
       // the CORS OPTIONS preflight request that Google Apps Script Web Apps often reject.
-      // The Google Apps Script is programmed to read the raw body e.postData.contents and parse it.
       await fetch(endpoint, {
         method: 'POST',
         mode: 'no-cors',
@@ -498,7 +498,7 @@ export default function App() {
             className="absolute bottom-10 left-5 w-24 h-24 bg-primary/10 rounded-full blur-xl pointer-events-none"
           />
 
-          {/* Interactive Floating Spice Grains (SVGs) */}
+          {/* Interactive Floating Spice Grains */}
           <motion.div
             animate={prefersReducedMotion ? {} : { y: [-5, 5, -5], rotate: [0, 12, 0] }}
             transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut' }}
@@ -763,6 +763,10 @@ export default function App() {
           </div>
         </div>
       </section>
+
+
+      {/* --- INTERACTIVE MINI GAME --- */}
+      <AppalamGame />
 
 
       {/* --- ORDER SECTION (PREMIUM ORDER FORM WITH ADVANCED SECURITY HARDENING) --- */}
