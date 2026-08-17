@@ -28,6 +28,7 @@ import {
   OnionVadagamVisual,
   WheelAppalamVisual
 } from './components/ProductVisuals';
+import { AppalamGame } from './components/AppalamGame';
 
 // Character-by-character text-roll navigation link
 const TextRollLink: React.FC<{
@@ -763,6 +764,10 @@ export default function App() {
           </div>
         </div>
       </section>
+
+
+      {/* --- INTERACTIVE MINI GAME --- */}
+      <AppalamGame />
 
 
       {/* --- ORDER SECTION (PREMIUM ORDER FORM WITH ADVANCED SECURITY HARDENING) --- */}
