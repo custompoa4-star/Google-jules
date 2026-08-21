@@ -28,6 +28,7 @@ import {
   OnionVadagamVisual,
   WheelAppalamVisual
 } from './components/ProductVisuals';
+import { AppalamGame } from './components/AppalamGame';
 
 // Character-by-character text-roll navigation link
 const TextRollLink: React.FC<{
@@ -131,14 +132,18 @@ export default function App() {
       .replace(/\//g, '&#x2F;');
   };
 
-  // Load localStorage rate-limiting cooldown on mount
+  // Load localStorage rate-limiting cooldown on mount safely
   useEffect(() => {
-    const lastSubmitTime = localStorage.getItem('last_order_submitted_timestamp');
-    if (lastSubmitTime) {
-      const elapsedSeconds = Math.floor((Date.now() - parseInt(lastSubmitTime, 10)) / 1000);
-      if (elapsedSeconds < 30) {
-        setCooldown(30 - elapsedSeconds);
+    try {
+      const lastSubmitTime = localStorage.getItem('last_order_submitted_timestamp');
+      if (lastSubmitTime) {
+        const elapsedSeconds = Math.floor((Date.now() - parseInt(lastSubmitTime, 10)) / 1000);
+        if (elapsedSeconds < 30) {
+          setCooldown(30 - elapsedSeconds);
+        }
       }
+    } catch {
+      // Storage access restricted
     }
   }, []);
 
@@ -166,15 +171,19 @@ export default function App() {
     e.preventDefault();
 
     // 1. Cooldown restriction check (Persisted and Session-wide rate limiting)
-    const lastSubmitTime = localStorage.getItem('last_order_submitted_timestamp');
-    if (lastSubmitTime) {
-      const elapsedSeconds = Math.floor((Date.now() - parseInt(lastSubmitTime, 10)) / 1000);
-      if (elapsedSeconds < 30) {
-        const remaining = 30 - elapsedSeconds;
-        setCooldown(remaining);
-        setFormErrors({ form: `Security Block: Rate limit active. Please wait ${remaining} seconds.` });
-        return;
+    try {
+      const lastSubmitTime = localStorage.getItem('last_order_submitted_timestamp');
+      if (lastSubmitTime) {
+        const elapsedSeconds = Math.floor((Date.now() - parseInt(lastSubmitTime, 10)) / 1000);
+        if (elapsedSeconds < 30) {
+          const remaining = 30 - elapsedSeconds;
+          setCooldown(remaining);
+          setFormErrors({ form: `Security Block: Rate limit active. Please wait ${remaining} seconds.` });
+          return;
+        }
       }
+    } catch {
+      // Storage access restricted
     }
 
     if (cooldown > 0) {
@@ -231,7 +240,11 @@ export default function App() {
 
     try {
       // Write to localStorage immediately to secure rate limit even before server responds
-      localStorage.setItem('last_order_submitted_timestamp', Date.now().toString());
+      try {
+        localStorage.setItem('last_order_submitted_timestamp', Date.now().toString());
+      } catch {
+        // Storage access restricted
+      }
 
       // Securely POST JSON string payload to script.google.com Apps Script Web App
       const payload = {
@@ -763,6 +776,10 @@ export default function App() {
           </div>
         </div>
       </section>
+
+
+      {/* --- INTERACTIVE MINI GAME --- */}
+      <AppalamGame />
 
 
       {/* --- ORDER SECTION (PREMIUM ORDER FORM WITH ADVANCED SECURITY HARDENING) --- */}
